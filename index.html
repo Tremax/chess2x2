@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Шахи 2×2</title>
+<meta name="description" content="Командні шахи на чотирьох: одне посилання, лобі, випадкові команди 2 на 2.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
@@ -17,12 +18,13 @@ h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.05;margin:0;font-weigh
 button,input{font:inherit}
 .btn{min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .btn:hover{border-color:var(--mut)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#2b0d04}.btn.pri:hover{filter:brightness(1.06)}
-.btn:disabled{opacity:.45;cursor:default}
+.btn:disabled{opacity:.45;cursor:default}.btn.danger{color:#ffc2b3;border-color:rgba(255,122,89,.55);background:transparent}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .hide{display:none!important}.note{color:var(--mut);font-size:14px;margin:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
 .sym{font-family:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",serif;font-weight:400}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.field{flex:1 1 180px;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -32,13 +34,14 @@ button,input{font:inherit}
 .top{padding:14px 0;border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .top h1{font-size:28px;display:flex;align-items:center;gap:10px}
+.top h1 a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:10px}
 .top h1 .sym{font-size:30px;color:var(--gold)}
-.top a{color:var(--mut);font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
-.top a:hover{color:var(--ink)}
+.top .back{color:var(--mut);font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.top .back:hover{color:var(--ink)}
 </style>
 <header class="top"><div class="wrap">
-  <h1><span class="sym" aria-hidden="true">♞</span>Шахи 2×2</h1>
-  <a href="#" id="toLobby" class="hide">← Усі ігри</a>
+  <h1><a href="#"><span class="sym" aria-hidden="true">♞</span>Шахи 2×2</a></h1>
+  <a href="#" id="toHome" class="back hide">← Мої ігри</a>
 </div></header>
 
 <style>
@@ -51,7 +54,7 @@ button,input{font:inherit}
 .sq.chk{background-image:radial-gradient(circle,rgba(230,30,30,1) 0,rgba(230,30,30,.6) 40%,transparent 72%)}
 .sq.mv::after{content:"";position:absolute;width:32%;height:32%;border-radius:50%;background:rgba(35,22,10,.32);z-index:2;pointer-events:none}
 .sq.mv.cap::after{width:92%;height:92%;background:transparent;border:1.1cqw solid rgba(35,22,10,.36)}
-.pc{position:relative;z-index:1;font-family:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",serif;font-size:9.6cqw;line-height:1;pointer-events:none;transition:transform .12s}
+.pc{position:relative;z-index:1;font-family:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",serif;font-size:9.6cqw;line-height:1;pointer-events:none}
 .pc.w{color:#fffdf8;-webkit-text-stroke:.03em #1d140c;paint-order:stroke fill;text-shadow:0 .04em .06em rgba(0,0,0,.35)}
 .pc.b{color:#1d1612;text-shadow:0 .04em .07em rgba(0,0,0,.28)}
 .sq.lift .pc{opacity:.25}
@@ -60,6 +63,8 @@ button,input{font:inherit}
 .sq.d .co{color:var(--lt)}
 .co.r{left:.6cqw;top:.5cqw}.co.f{right:.7cqw;bottom:.5cqw}
 .live .sq{cursor:pointer}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;border:1.5px solid #1d140c;display:inline-block}
+.dot.w{background:#fffdf8}.dot.b{background:#1d1612;border-color:#c9b9a3}
 </style>
 
 <style>
@@ -67,53 +72,100 @@ button,input{font:inherit}
 @media(min-width:860px){.hero{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;padding:44px 0}}
 .hero-board{max-width:560px;width:100%;margin:0 auto;padding:10px}
 .hero h2{font-size:clamp(34px,5vw,52px);margin-bottom:14px}
-.hero p{font-size:17px;max-width:60ch;margin:0 0 14px;color:var(--mut)}
-.cycle{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 22px;padding:0;list-style:none}
-.cycle li{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:15px}
-.cycle li+li::before{content:"→";color:var(--mut);margin:0 6px 0 -2px;font-weight:400}
-.dot{width:12px;height:12px;border-radius:50%;flex:none;border:1.5px solid #1d140c}
-.dot.w{background:#fffdf8}.dot.b{background:#1d1612;border-color:#c9b9a3}
+.hero p{font-size:17px;max-width:60ch;margin:0 0 16px;color:var(--mut)}
+.steps{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:10px;counter-reset:s}
+.steps li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#2b1a00;font-weight:800;display:grid;place-items:center;font-size:14px}
+.create{display:flex;gap:10px;flex-wrap:wrap}
 .big{font-size:18px;padding:14px 26px;min-height:54px}
-.rules{display:grid;gap:12px;margin-top:4px}
+.rules{display:grid;gap:12px}
 @media(min-width:620px){.rules{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .rules div{border-top:2px solid var(--acc);padding-top:10px;font-size:15px;color:var(--mut)}
 .rules b{display:block;color:var(--ink);font-size:16px}
+#mine h3{font-size:26px;margin-bottom:6px}
+#mine ul{list-style:none;padding:0;margin:10px 0 0;display:grid}
+#mine li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+#mine li .t{flex:1 1 200px}
+#mine li .t b{display:block}
+.x{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;font-size:18px;line-height:1}
+.x:hover{color:var(--ink);border-color:var(--mut)}
+.stack-gap{display:grid;gap:20px;padding-bottom:40px}
+.foot{padding:0 0 28px}
 </style>
 <main class="wrap">
-<section id="lobby">
+<section id="home">
   <div class="hero">
     <div class="hero-board"><div class="board-wrap"><div class="board" id="heroBoard" aria-hidden="true"></div></div></div>
     <div>
       <h2>Командна партія на чотирьох</h2>
-      <p>Двоє грають білими, двоє — чорними. Кожен відкриває своє посилання — без акаунтів і реєстрації, — і ходи йдуть по колу:</p>
-      <ol class="cycle"><li><span class="dot w"></span>Білі 1</li><li><span class="dot b"></span>Чорні 1</li><li><span class="dot w"></span>Білі 2</li><li><span class="dot b"></span>Чорні 2</li></ol>
-      <button class="btn pri big" id="newGame" type="button">Створити гру</button>
-      <p class="note" id="lobbyNote" style="margin-top:12px"></p>
+      <ol class="steps">
+        <li>Створіть гру й надішліть друзям одне посилання.</li>
+        <li>Кожен вводить ім’я і приймає гру. Видно, скільки людей уже готові.</li>
+        <li>Коли готові всі четверо, команди 2 на 2 розподіляться випадково, і партія почнеться.</li>
+      </ol>
+      <form class="create" id="createForm" novalidate>
+        <input class="field" id="createName" maxlength="24" placeholder="Ваше ім’я" autocomplete="nickname" aria-label="Ваше ім’я">
+        <button class="btn pri big" id="createBtn" type="submit">Створити гру</button>
+      </form>
+      <p class="note" id="homeNote" style="margin-top:10px">Без реєстрації. Ім’я обов’язкове.</p>
     </div>
   </div>
-
-  <style>
-  .lk{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:14px 0}
-  .lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}
-  .lrow .lab{display:flex;align-items:center;gap:8px;font-weight:700;min-width:92px}
-  .lrow input{width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
-  .lrow .btn{padding:8px 12px}
-  @media(max-width:560px){.lrow{grid-template-columns:minmax(0,1fr) auto auto}.lrow .lab{grid-column:1/-1}}
-  #links h3,#mine h3{font-size:26px;margin-bottom:6px}
-  #mine ul{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
-  #mine li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-  #mine li span{font-weight:700;margin-right:6px}
-  #mine a{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:8px 12px;text-decoration:none;font-size:14px;font-weight:600;min-height:40px;display:inline-flex;align-items:center}
-  .stack-gap{display:grid;gap:20px;padding-bottom:40px}
-  </style>
   <div class="stack-gap">
-    <div id="links" class="card hide"></div>
+    <div id="mine" class="card hide"><h3>Мої ігри</h3><ul id="mineList"></ul></div>
     <div class="rules">
       <div><b>Усі правила шахів</b>Рокіровка, взяття на проході, перетворення пішака, шах, мат і пат.</div>
       <div><b>Нічиї</b>За згодою, нестачею матеріалу, триразовим повторенням і правилом 50 ходів.</div>
-      <div><b>Свій хід — свій гравець</b>Кожен хід підписаний ключем із посилання гравця, тож ходити може лише той, чия черга.</div>
+      <div><b>Черга ходів</b>Білі 1 → Чорні 1 → Білі 2 → Чорні 2. Кожен хід підписаний ключем гравця.</div>
     </div>
-    <div id="mine" class="card hide"><h3>Мої ігри на цьому пристрої</h3><ul id="mineList"></ul></div>
+  </div>
+</section>
+
+<style>
+.lob{display:grid;gap:28px;padding:24px 0 40px;align-items:start}
+@media(min-width:900px){.lob{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px;padding-top:36px}}
+.lob-board{max-width:520px;width:100%;margin:0 auto;padding:10px;order:2}
+@media(min-width:900px){.lob-board{order:0}}
+.lob h2{font-size:clamp(30px,4.4vw,46px)}
+.count{font:700 clamp(60px,10vw,96px)/1 Fraunces,Georgia,serif;color:var(--gold);margin:14px 0 2px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.count small{font:600 18px/1.3 Manrope,sans-serif;color:var(--mut)}
+.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 18px}
+.bar i{height:10px;border-radius:6px;background:var(--line)}
+.bar i.on{background:var(--gold)}
+.slots{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+.slots li{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);min-height:56px}
+.slots li.empty{background:transparent;border-style:dashed;color:var(--mut)}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#2b1a00;font-weight:800;flex:none}
+.slots li.empty .av{background:transparent;border:1.5px dashed var(--line);color:var(--mut)}
+.slots b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px;background:var(--bg);color:var(--mut);flex:none}
+.tag.me{background:var(--gold);color:#2b1a00}
+.join{display:grid;gap:10px;margin-bottom:18px}
+.join form,.row{display:flex;gap:8px;flex-wrap:wrap}
+.ok{padding:14px 16px;border-radius:14px;background:rgba(95,224,138,.13);border:1px solid rgba(95,224,138,.45)}
+.ok b{display:block;font-size:17px}
+.inv h3,.own h3{font-size:20px;margin-bottom:6px}
+.inv{margin-bottom:14px}
+.inv .row input{flex:1 1 220px}
+details.card summary{cursor:pointer;font-weight:700;min-height:32px}
+details .row{margin-top:10px}
+</style>
+<section id="lobbyV" class="hide">
+  <div class="lob">
+    <div class="lob-board"><div class="board-wrap"><div class="board" id="lobbyBoard" aria-hidden="true"></div></div></div>
+    <div>
+      <h2 id="lbTitle">Очікуємо гравців</h2>
+      <div class="count"><span id="lbCount">0 / 4</span><small id="lbSub">готові до гри</small></div>
+      <div class="bar" id="lbBar"><i></i><i></i><i></i><i></i></div>
+      <ul class="slots" id="lbSlots"></ul>
+      <div class="join" id="lbJoin"></div>
+      <div class="card inv">
+        <h3>Запросіть друзів</h3>
+        <p class="note" style="margin-bottom:10px">Одне посилання для всіх. Хто першим прийме гру, той і грає.</p>
+        <div class="row"><input class="field" id="invLink" readonly aria-label="Посилання-запрошення"><button class="btn" type="button" data-copy-from="invLink">Копіювати</button><button class="btn hide" type="button" id="shareBtn">Поділитися</button></div>
+      </div>
+      <details class="card hide" id="lbPersonal"><summary>Посилання для іншого пристрою</summary><p class="note" style="margin-top:6px">Відкриває гру від вашого імені на іншому телефоні чи комп’ютері. Нікому його не надсилайте.</p><div class="row"><input class="field" id="lbPersLink" readonly aria-label="Особисте посилання"><button class="btn" type="button" data-copy-from="lbPersLink">Копіювати</button></div></details>
+      <div class="own hide" id="lbOwn" style="margin-top:14px"><button class="btn danger" type="button" id="lbDel">Видалити гру</button></div>
+    </div>
   </div>
 </section>
 
@@ -127,86 +179,86 @@ button,input{font:inherit}
 .pl b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl small{color:var(--mut);font-size:13px}
 .pl.now{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
-.pl .on{width:9px;height:9px;border-radius:50%;background:#5e7f86;flex:none}
-.pl .on.y{background:#5fe08a;box-shadow:0 0 0 3px rgba(95,224,138,.25)}
 .you{font-size:12px;font-weight:800;background:var(--gold);color:#2b1a00;border-radius:6px;padding:1px 6px;margin-left:4px}
 .caps{flex:1 1 100%;min-height:20px;font-size:18px;line-height:1;color:var(--mut);display:flex;align-items:center;gap:1px;flex-wrap:wrap}
 .caps em{font:800 14px Manrope,sans-serif;font-style:normal;color:var(--ink);margin-left:8px}
+.side{display:grid;gap:14px}
+.turn{padding:18px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.turn h2{font-size:34px;margin-bottom:6px}
+.turn.mine{background:var(--acc);border-color:var(--acc);color:#2b0d04}
+.turn.mine .note,.turn.mine .cycle li{color:#2b0d04}
+.turn.over{background:var(--gold);border-color:var(--gold);color:#2b1a00}
+.turn.over .note{color:#4a3510}
+.cycle{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.cycle li{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);font-weight:700;font-size:13px}
+.cycle li+li::before{content:"→";color:var(--mut);margin:0 4px 0 -2px;font-weight:400}
+.cycle li.cur{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.turn.mine .cycle li{border-color:rgba(43,13,4,.35)}
+.turn.mine .cycle li.cur{background:#2b0d04;color:var(--acc)}
+.conn{margin:-6px 0 0 4px;color:#7fe3a2;font-weight:600}.conn.off{color:var(--gold)}
+.offer{display:grid;gap:10px;border-color:var(--gold)}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px}
+.ctrls .btn{flex:1 1 140px}
+.mv h3,.seat h3{font-size:22px;margin-bottom:8px}
+#moves{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);font-variant-numeric:tabular-nums}
+#moves li{display:contents}
+#moves li>span{padding:5px 6px;border-bottom:1px solid var(--line)}
+#moves .n{color:var(--mut)}
+#moves .s{font-weight:700}
+#moves .s sup{color:var(--mut);font-weight:600;font-size:11px;margin-left:3px}
+#moves .s.lastm{background:rgba(255,210,122,.18);border-radius:6px}
+.seat form{display:flex;gap:8px;flex-wrap:wrap}
+.msg{padding:26px;text-align:center;margin:28px 0 40px}
+.msg h2{font-size:30px;margin-bottom:10px}
 </style>
-<section id="game" class="hide">
+<section id="playV" class="hide">
   <div class="g">
     <div class="bcol">
       <div class="strip" id="stripTop"></div>
       <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="Шахова дошка"></div></div>
       <div class="strip" id="stripBot"></div>
     </div>
-
-    <style>
-    .side{display:grid;gap:14px}
-    .turn{padding:18px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
-    .turn h2{font-size:34px;margin-bottom:6px}
-    .turn.mine{background:var(--acc);border-color:var(--acc);color:#2b0d04}
-    .turn.mine .note,.turn.mine .cycle li{color:#2b0d04}
-    .turn.over{background:var(--gold);border-color:var(--gold);color:#2b1a00}
-    .turn.over .note{color:#4a3510}
-    .turn .cycle{margin:12px 0 0}
-    .turn .cycle li{padding:6px 10px;font-size:13px;background:transparent}
-    .turn .cycle li.cur{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-    .turn.mine .cycle li{border-color:rgba(43,13,4,.35)}
-    .turn.mine .cycle li.cur{background:#2b0d04;color:var(--acc)}
-    .turn .cycle li+li::before{margin-right:4px}
-    .offer{display:grid;gap:10px;border-color:var(--gold)}
-    .offer .row,.ctrls{display:flex;flex-wrap:wrap;gap:8px}
-    .ctrls .btn{flex:1 1 140px}
-    .mv h3,.seat h3{font-size:22px;margin-bottom:8px}
-    #moves{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);font-variant-numeric:tabular-nums}
-    #moves li{display:contents}
-    #moves li>span{padding:5px 6px;border-bottom:1px solid var(--line)}
-    #moves .n{color:var(--mut)}
-    #moves .s{font-weight:700}
-    #moves .s sup{color:var(--mut);font-weight:600;font-size:11px;margin-left:3px}
-    #moves .s.lastm{background:rgba(255,210,122,.18);border-radius:6px}
-    .seat form{display:flex;gap:8px;flex-wrap:wrap}
-    .seat input{flex:1 1 160px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
-    details summary{cursor:pointer;font-weight:700;min-height:32px}
-    .msg{padding:22px;text-align:center}
-    .conn{margin:-6px 0 0 4px;color:#7fe3a2;font-weight:600}.conn.off{color:var(--gold)}
-    .msg h2{font-size:30px;margin-bottom:10px}
-    </style>
     <aside class="side">
-      <div class="turn" id="turn"><h2>Завантаження…</h2><p class="note">Підключаюся до гри</p></div>
+      <div class="turn" id="turn"></div>
       <p class="note conn" id="conn"></p>
       <div class="card offer hide" id="offer"></div>
-      <div class="ctrls" id="ctrls">
+      <div class="ctrls">
         <button class="btn" type="button" id="flipBtn">Розвернути дошку</button>
         <button class="btn hide" type="button" id="drawBtn">Запропонувати нічию</button>
         <button class="btn hide" type="button" id="claimBtn">Вимагати нічию</button>
         <button class="btn hide" type="button" id="resignBtn">Здатися</button>
         <button class="btn pri hide" type="button" id="rematchBtn">Нова партія</button>
       </div>
-      <div class="card mv"><h3>Ходи</h3><ol id="moves"></ol><p class="note" id="noMoves">Партія ще не почалася.</p></div>
+      <div class="card mv"><h3>Ходи</h3><ol id="moves"></ol><p class="note" id="noMoves">Ходів ще немає.</p></div>
       <div class="card seat" id="seatCard"></div>
-      <details class="card" id="linksBox"><summary>Посилання на гру</summary><div id="linksIn"></div></details>
+      <details class="card"><summary>Посилання</summary>
+        <p class="note" style="margin-top:6px">Для глядачів:</p>
+        <div class="row"><input class="field" id="pInv" readonly aria-label="Посилання для глядачів"><button class="btn" type="button" data-copy-from="pInv">Копіювати</button></div>
+        <div id="pPersBox" class="hide"><p class="note" style="margin-top:12px">Ваше особисте, для іншого пристрою. Нікому не надсилайте:</p>
+        <div class="row"><input class="field" id="pPers" readonly aria-label="Особисте посилання"><button class="btn" type="button" data-copy-from="pPers">Копіювати</button></div></div>
+      </details>
+      <div class="card own hide" id="pOwn"><h3>Керування грою</h3><div class="row"><button class="btn danger hide" type="button" id="stopBtn">Завершити партію</button><button class="btn danger" type="button" id="pDel">Видалити гру</button></div></div>
       <p class="note" id="score"></p>
     </aside>
   </div>
-  <div class="card msg hide" id="gameMsg"></div>
 </section>
-  <p class="note" style="padding:0 0 28px">Ходи передаються через відкритий сервер ntfy.sh. Він зберігає повідомлення 12 годин, а гравці, у яких відкрита сторінка, оновлюють останній стан, щоб партію можна було продовжити пізніше.</p>
+
+<section id="msgV" class="hide"><div class="card msg" id="msgBox"></div></section>
+<p class="note foot">Ходи передаються через відкритий сервер ntfy.sh, який зберігає повідомлення 12 годин. Відкриті сторінки учасників самі оновлюють стан, а кожен пристрій пам’ятає останній стан гри й відновлює її, якщо сервер її забув.</p>
 </main>
 
 <style>
 .ov{position:fixed;inset:0;background:rgba(2,16,20,.62);display:grid;place-items:center;z-index:80;padding:16px}
 .dlg{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:420px;width:100%;display:grid;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .dlg h3{font-size:24px}
-.dlg .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.dlg .row{justify-content:flex-end}
 .promo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .promo button{aspect-ratio:1;border-radius:14px;border:1px solid var(--line);background:var(--lt);cursor:pointer;display:grid;place-items:center;font-size:48px;line-height:1}
 .promo button:hover{background:var(--gold)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:90;max-width:min(92vw,520px);box-shadow:0 12px 30px rgba(0,0,0,.35)}
 </style>
 <div class="ov hide" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
-<div class="toast hide" id="toast" role="status"></div>
+<div class="toast hide" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const Eng = (() => {
@@ -394,13 +446,16 @@ const Eng = (() => {
     return false;
   }
 
-  function replay(ucis, fast) {
-    let s = parse(START), ms = legal(s);
-    const reps = new Map(), sans = [], caps = { w: [], b: [] };
-    let last = null, ok = 0;
+  function replay(ucis, fast, prev) {
+    let s, ms, reps, sans, caps, last = null, ok = 0, rep, i0 = 0;
     const bump = () => { const k = key(s, ms); const n = (reps.get(k) || 0) + 1; reps.set(k, n); return n; };
-    let rep = bump();
-    for (const u of ucis) {
+    if (prev && !prev.bad) {
+      s = prev.s; ms = prev.ms; reps = new Map(prev.reps); sans = prev.sans.slice();
+      caps = { w: prev.caps.w.slice(), b: prev.caps.b.slice() }; last = prev.last; ok = prev.ok; rep = prev.rep; i0 = prev.ok;
+    } else {
+      s = parse(START); ms = legal(s); reps = new Map(); sans = []; caps = { w: [], b: [] }; rep = bump();
+    }
+    for (const u of ucis.slice(i0)) {
       const m = ms.find(x => uci(x) === u);
       if (!m) break;
       if (!fast) sans.push(san(s, m, ms));
@@ -418,7 +473,7 @@ const Eng = (() => {
     else if (s.h >= 150) end = { result: '½-½', reason: 'seventyfive' };
     else if (rep >= 3) claim = 'threefold';
     else if (s.h >= 100) claim = 'fifty';
-    return { s, ms, sans, caps, last, chk, end, claim, rep, ok, bad: ok < ucis.length };
+    return { s, ms, sans, caps, last, chk, end, claim, rep, reps, ok, bad: ok < ucis.length };
   }
 
   return { START, parse, legal, make, inCheck, san, uci, key, replay, insufficient, nm, sq, col };
@@ -428,8 +483,9 @@ if (typeof module !== 'undefined') module.exports = Eng;
 </script>
 <script>
 {
-/* Сервер ретрансляції ходів. ntfy.sh працює без реєстрації; можна вказати власний сервер ntfy. */
+/* Сервер ретрансляції. ntfy.sh працює без реєстрації; можна вказати власний сервер ntfy. */
 const NTFY = 'https://ntfy.sh';
+const TOPIC = g => 'ch2x2v2-' + g;
 const $ = id => document.getElementById(id);
 const ORDER = ['w1', 'b1', 'w2', 'b2'];
 const LABEL = { w1: 'Білі 1', w2: 'Білі 2', b1: 'Чорні 1', b2: 'Чорні 2' };
@@ -441,16 +497,29 @@ const REASON = {
   mate: 'Мат', stalemate: 'Пат', material: 'Недостатньо матеріалу для мату',
   fivefold: 'П’ятиразове повторення позиції', seventyfive: 'Правило 75 ходів',
   resign: 'Здача', agreed: 'Нічия за згодою', threefold: 'Триразове повторення (за вимогою)',
-  fifty: 'Правило 50 ходів (за вимогою)'
+  fifty: 'Правило 50 ходів (за вимогою)', stopped: 'Партію зупинив власник гри'
 };
+const MORE = { 1: 'одного гравця', 2: 'двох гравців', 3: 'трьох гравців', 4: 'чотирьох гравців' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const seatAt = p => ORDER[p % 4];
 const glyph = p => GL[p.toLowerCase()] + '︎';
-const ALPHA = 'abcdefghijkmnpqrstuvwxyz23456789';
-function rid(n) { const r = new Uint32Array(n); crypto.getRandomValues(r); return Array.from(r, x => ALPHA[x % ALPHA.length]).join(''); }
-const topic = g => 'ch2x2-' + g;
 const PAGE = location.href.split('#')[0];
-const link = h => PAGE + '#' + h;
+const inviteLink = g => PAGE + '#' + g;
+const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+const initial = n => (Array.from(n || '?')[0] || '?').toUpperCase();
+
+/* ---------- storage ---------- */
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+const LSG = 'ch2x2v2.games';
+function loadMine() { try { const a = JSON.parse(lsGet(LSG) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.gid === 'string') : []; } catch (e) { return []; } }
+function saveMine(a) { lsSet(LSG, JSON.stringify(a.slice(0, 30))); }
+function touchMine(g, patch) { const a = loadMine(); const i = a.findIndex(x => x.gid === g); const it = Object.assign(i >= 0 ? a[i] : { gid: g, created: Date.now() }, patch, { seen: Date.now() }); if (i >= 0) a.splice(i, 1); a.unshift(it); saveMine(a); }
+function dropMine(g) { saveMine(loadMine().filter(x => x.gid !== g)); }
+const idKey = g => 'ch2x2v2.id.' + g, lastKey = g => 'ch2x2v2.last.' + g;
+function loadId(g) { try { const o = JSON.parse(lsGet(idKey(g)) || 'null'); return o && typeof o.d === 'string' && typeof o.pub === 'string' ? o : null; } catch (e) { return null; } }
+function forget(g) { lsDel(idKey(g)); lsDel(lastKey(g)); dropMine(g); }
 
 /* ---------- compact move encoding ---------- */
 const A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -467,8 +536,22 @@ function decMoves(s) {
   }
   return out;
 }
+function memoReplay(fast) {
+  let m = { u: [], R: null };
+  return mv => {
+    const u = decMoves(mv);
+    if (!u) return null;
+    if (m.R && !m.R.bad && u.length >= m.u.length && m.u.every((x, i) => x === u[i])) {
+      if (u.length > m.u.length) m = { u, R: Eng.replay(u, fast, m.R) };
+      return m.R;
+    }
+    m = { u, R: Eng.replay(u, fast) };
+    return m.R;
+  };
+}
+const fastReplay = memoReplay(true), fullReplay = memoReplay(false);
 
-/* ---------- signatures ---------- */
+/* ---------- crypto ---------- */
 const EC = { name: 'ECDSA', namedCurve: 'P-256' }, SIG = { name: 'ECDSA', hash: 'SHA-256' };
 const TE = new TextEncoder();
 const b64u = buf => { let s = ''; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -479,77 +562,118 @@ async function verify(pubB, sig, data) { try { return await crypto.subtle.verify
 async function sign(key, data) { return b64u(await crypto.subtle.sign(SIG, key, TE.encode(data))); }
 async function importPriv(d, pubB) {
   const raw = unb64u(pubB);
-  const jwk = { kty: 'EC', crv: 'P-256', d, x: b64u(raw.slice(1, 33)), y: b64u(raw.slice(33, 65)), ext: true };
-  const key = await crypto.subtle.importKey('jwk', jwk, EC, false, ['sign']);
+  const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d, x: b64u(raw.slice(1, 33)), y: b64u(raw.slice(33, 65)), ext: true }, EC, false, ['sign']);
   const probe = 'probe' + Math.random();
   if (!(await verify(pubB, await sign(key, probe), probe))) throw new Error('key mismatch');
   return key;
 }
+async function newIdentity() {
+  const kp = await crypto.subtle.generateKey(EC, true, ['sign', 'verify']);
+  return { d: (await crypto.subtle.exportKey('jwk', kp.privateKey)).d, pub: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)), key: kp.privateKey };
+}
+const B32 = 'abcdefghijklmnopqrstuvwxyz234567';
+const gidCache = new Map();
+function gidOf(pubB) {
+  if (!gidCache.has(pubB)) gidCache.set(pubB, (async () => {
+    try {
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', unb64u(pubB)));
+      let bits = 0, val = 0, out = '';
+      for (const b of h) { val = ((val << 8) | b) & 0xffff; bits += 8; while (bits >= 5) { out += B32[(val >> (bits - 5)) & 31]; bits -= 5; } }
+      return out.slice(0, 12);
+    } catch (e) { return ''; }
+  })());
+  return gidCache.get(pubB);
+}
 const dataOf = m => `${m.g}|${m.n}|${m.by}|${m.a}|${m.s}`;
+function h32(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function shuffle(arr, seedStr) {
+  let seed = h32(seedStr);
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const nonce = () => b64u(crypto.getRandomValues(new Uint8Array(9)));
 
-/* ---------- game state (shared, replicated) ---------- */
+/* ---------- shared game state ---------- */
 function canon(s) {
   s = s || {};
   const str = v => typeof v === 'string' ? v : '';
   const num = v => Number.isInteger(v) && v >= 0 ? v : 0;
-  const p = s.pub || {}, nm = s.nm || {}, sc = s.sc || {}, e = s.end;
+  const e = s.end, st = s.seats;
   return JSON.stringify({
-    v: 1,
-    pub: { w1: str(p.w1), b1: str(p.b1), w2: str(p.w2), b2: str(p.b2) },
+    v: 2,
+    own: str(s.own),
+    ph: s.ph === 'play' || s.ph === 'gone' ? s.ph : 'lobby',
+    pl: (Array.isArray(s.pl) ? s.pl.slice(0, 4) : []).map(p => ({ k: str(p && p.k), nm: str(p && p.nm) })),
+    seats: st && typeof st === 'object' ? { w1: num(st.w1), b1: num(st.b1), w2: num(st.w2), b2: num(st.b2) } : null,
+    gn: num(s.gn),
     mv: str(s.mv),
     end: e && typeof e === 'object' ? { result: str(e.result), reason: str(e.reason), team: str(e.team) } : null,
     dr: s.dr === 'w' || s.dr === 'b' ? s.dr : null,
-    nm: { w1: str(nm.w1), b1: str(nm.b1), w2: str(nm.w2), b2: str(nm.b2) },
-    sc: { w: num(sc.w), b: num(sc.b), d: num(sc.d) }
+    pts: [0, 1, 2, 3].map(i => num(Array.isArray(s.pts) ? s.pts[i] : 0))
   });
 }
-const initState = pub => JSON.parse(canon({ pub }));
-let memo = { mv: null, R: null };
-function fastReplay(mv) { if (memo.mv !== mv) { const u = decMoves(mv); memo = { mv, R: u ? Eng.replay(u, true) : null }; } return memo.R; }
+const initState = (own, nm) => JSON.parse(canon({ own, ph: 'lobby', pl: [{ k: own, nm }] }));
+const nameOk = v => typeof v === 'string' && v.length > 0 && v.length <= 24 && v === cleanName(v);
+function startGame(n, r) {
+  const o = shuffle([0, 1, 2, 3], r + '|' + n.pl.map(p => p.k).join('') + '|' + n.gn);
+  n.ph = 'play'; n.seats = { w1: o[0], b1: o[2], w2: o[1], b2: o[3] };
+  n.gn += 1; n.mv = ''; n.end = null; n.dr = null;
+}
 function reduce(s, by, a) {
-  if (!LABEL[by] || !a || typeof a.t !== 'string') return null;
-  const R = fastReplay(s.mv);
-  if (!R || R.bad) return null;
-  const end = R.end || s.end, ply = R.ok;
+  if (!a || typeof a.t !== 'string' || s.ph === 'gone') return null;
   const n = JSON.parse(canon(s));
-  switch (a.t) {
-    case 'move': {
-      if (end || seatAt(ply) !== by || typeof a.u !== 'string') return null;
-      const m = R.ms.find(x => Eng.uci(x) === a.u);
-      if (!m) return null;
-      n.mv = s.mv + encMove(a.u);
-      if (s.dr && s.dr !== by[0]) n.dr = null;
+  const isOwn = by === s.own, pi = s.pl.findIndex(p => p.k === by);
+  if (a.t === 'del') { if (!isOwn) return null; n.ph = 'gone'; return n; }
+  if (a.t === 'name') { if (pi < 0 || !nameOk(a.nm)) return null; n.pl[pi].nm = a.nm; return n; }
+  if (s.ph === 'lobby') {
+    if (a.t === 'join') {
+      if (pi >= 0 || s.pl.length >= 4 || !nameOk(a.nm) || typeof a.r !== 'string' || typeof by !== 'string' || by.length < 80 || by.length > 100) return null;
+      n.pl.push({ k: by, nm: a.nm });
+      if (n.pl.length === 4) startGame(n, a.r);
       return n;
     }
-    case 'name': if (typeof a.v !== 'string' || a.v.length > 24) return null; n.nm[by] = a.v; return n;
-    case 'draw': if (end || s.dr) return null; n.dr = by[0]; return n;
-    case 'acc': if (end || !s.dr || s.dr === by[0]) return null; n.end = { result: '½-½', reason: 'agreed', team: '' }; n.dr = null; return n;
-    case 'dec': if (end || !s.dr || s.dr === by[0]) return null; n.dr = null; return n;
-    case 'res': if (end) return null; n.end = { result: by[0] === 'w' ? '0-1' : '1-0', reason: 'resign', team: by[0] }; n.dr = null; return n;
-    case 'claim': if (end || !R.claim || seatAt(ply) !== by) return null; n.end = { result: '½-½', reason: R.claim, team: '' }; n.dr = null; return n;
+    if (a.t === 'leave') { if (pi < 0) return null; n.pl.splice(pi, 1); return n; }
+    if (a.t === 'kick') { const j = n.pl.findIndex(p => p.k === a.k); if (!isOwn || j < 0) return null; n.pl.splice(j, 1); return n; }
+    return null;
+  }
+  const R = fastReplay(s.mv);
+  if (!R || R.bad || !s.seats) return null;
+  const end = R.end || s.end, ply = R.ok;
+  const seat = pi >= 0 ? ORDER.find(k => s.seats[k] === pi) || null : null;
+  switch (a.t) {
+    case 'move': {
+      if (end || !seat || seatAt(ply) !== seat || typeof a.u !== 'string' || !R.ms.some(x => Eng.uci(x) === a.u)) return null;
+      n.mv = s.mv + encMove(a.u);
+      if (s.dr && s.dr !== seat[0]) n.dr = null;
+      return n;
+    }
+    case 'draw': if (end || !seat || s.dr) return null; n.dr = seat[0]; return n;
+    case 'acc': if (end || !seat || !s.dr || s.dr === seat[0]) return null; n.end = { result: '½-½', reason: 'agreed', team: '' }; n.dr = null; return n;
+    case 'dec': if (end || !seat || !s.dr || s.dr === seat[0]) return null; n.dr = null; return n;
+    case 'res': if (end || !seat) return null; n.end = { result: seat[0] === 'w' ? '0-1' : '1-0', reason: 'resign', team: seat[0] }; n.dr = null; return n;
+    case 'claim': if (end || !seat || !R.claim || seatAt(ply) !== seat) return null; n.end = { result: '½-½', reason: R.claim, team: '' }; n.dr = null; return n;
+    case 'stop': if (!isOwn || end) return null; n.end = { result: '*', reason: 'stopped', team: '' }; n.dr = null; return n;
     case 'again': {
-      if (!end) return null;
-      n.sc[end.result === '1-0' ? 'w' : end.result === '0-1' ? 'b' : 'd']++;
-      n.mv = ''; n.end = null; n.dr = null;
+      if (!end || (pi < 0 && !isOwn) || typeof a.r !== 'string') return null;
+      if (end.result !== '*') for (const k of ORDER) {
+        const i = s.seats[k];
+        n.pts[i] += end.result === '½-½' ? 1 : ((end.result === '1-0') === (k[0] === 'w') ? 2 : 0);
+      }
+      startGame(n, a.r);
       return n;
     }
   }
   return null;
 }
 
-/* ---------- local memory ---------- */
-const LS = 'ch2x2.games';
-function loadMine() { try { const a = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-function saveMine(a) { try { localStorage.setItem(LS, JSON.stringify(a.slice(0, 20))); } catch (e) {} }
-const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-
 /* ---------- ui helpers ---------- */
 let toastT = 0;
-function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hide'), 4200); }
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hide'), 4500); }
 let dlgDone = null;
 function openDlg(html) { $('dlg').innerHTML = html; $('ov').classList.remove('hide'); const b = $('dlg').querySelector('button'); if (b) b.focus(); }
-function closeDlg(v) { $('ov').classList.add('hide'); $('dlg').innerHTML = ''; const f = dlgDone; dlgDone = null; if (f) f(v); }
+function closeDlg(v) { if ($('ov').classList.contains('hide') && !dlgDone) return; $('ov').classList.add('hide'); $('dlg').innerHTML = ''; const f = dlgDone; dlgDone = null; if (f) f(v); }
 function ask(title, text, ok) {
   return new Promise(res => {
     dlgDone = res;
@@ -566,9 +690,22 @@ $('ov').addEventListener('click', e => {
   else if (e.target === $('ov')) closeDlg(null);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ov').classList.contains('hide')) closeDlg(null); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy-from]');
+  if (!b) return;
+  const inp = $(b.dataset.copyFrom);
+  const fallback = () => { inp.focus(); inp.select(); toast('Посилання виділено — скопіюйте вручну'); };
+  try { navigator.clipboard.writeText(inp.value).then(() => { const o = b.textContent; b.textContent = 'Скопійовано'; setTimeout(() => { b.textContent = o; }, 1500); }, fallback); }
+  catch (err) { fallback(); }
+});
 const netErr = e => e && e.status === 429
   ? 'Сервер ntfy.sh тимчасово обмежив запити з вашої мережі. Спробуйте за хвилину або з іншої мережі.'
   : 'Не вдалося надіслати: ' + String((e && e.message) || e).slice(0, 120);
+function showView(id) { for (const v of ['home', 'lobbyV', 'playV', 'msgV']) $(v).classList.toggle('hide', v !== id); $('toHome').classList.toggle('hide', id === 'home'); }
+function showMsg(title, text, wait) {
+  showView('msgV');
+  $('msgBox').innerHTML = `<h2>${esc(title)}</h2><p class="note" style="margin-bottom:16px">${esc(text)}</p>${wait ? '' : '<a class="btn pri" href="#">На головну</a>'}`;
+}
 
 /* ---------- board drawing ---------- */
 function boardSquares(el, tag) {
@@ -585,13 +722,10 @@ function boardSquares(el, tag) {
 function paint(els, st, o) {
   const { flip = false, last = null, sel = -1, chk = -1, targets = null } = o || {};
   for (let d = 0; d < 64; d++) {
-    const i = flip ? 63 - d : d, el = els[d], p = st.b[i];
-    const t = targets && targets.get(i);
+    const i = flip ? 63 - d : d, el = els[d], p = st.b[i], t = targets && targets.get(i);
     el.dataset.i = i;
-    el.className = 'sq' + (((i >> 3) + (i & 7)) % 2 ? ' d' : '') +
-      (last && (i === last.from || i === last.to) ? ' last' : '') +
-      (i === sel ? ' sel' : '') + (i === chk ? ' chk' : '') +
-      (t ? ' mv' + (t.cap ? ' cap' : '') : '');
+    el.className = 'sq' + (((i >> 3) + (i & 7)) % 2 ? ' d' : '') + (last && (i === last.from || i === last.to) ? ' last' : '') +
+      (i === sel ? ' sel' : '') + (i === chk ? ' chk' : '') + (t ? ' mv' + (t.cap ? ' cap' : '') : '');
     let h = p ? `<span class="pc ${Eng.col(p)}">${glyph(p)}</span>` : '';
     if ((d & 7) === 0) h += `<span class="co r">${8 - (i >> 3)}</span>`;
     if ((d >> 3) === 7) h += `<span class="co f">${'abcdefgh'[i & 7]}</span>`;
@@ -602,37 +736,45 @@ function paint(els, st, o) {
 {
   const hr = Eng.replay(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6']);
   paint(boardSquares($('heroBoard'), 'div'), hr.s, { last: hr.last });
+  paint(boardSquares($('lobbyBoard'), 'div'), Eng.parse(Eng.START), {});
 }
 
-/* ---------- links ---------- */
-function linksHTML(gid, ds) {
-  const row = (lab, h, dot) => `<div class="lrow"><span class="lab">${dot ? `<span class="dot ${dot}"></span>` : ''}${lab}</span><input readonly value="${esc(link(h))}" aria-label="Посилання ${lab}"><button class="btn" type="button" data-copy="${esc(link(h))}">Копіювати</button><a class="btn" href="#${esc(h)}">Відкрити</a></div>`;
-  const rows = ds ? ORDER.map(k => row(LABEL[k], gid + '.' + k + '.' + ds[k], k[0])) : [];
-  rows.push(row('Глядачі', gid, ''));
-  return `<div class="lk">${rows.join('')}</div>`;
-}
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-copy]');
-  if (!b) return;
-  const text = b.dataset.copy;
-  const fallback = () => { const inp = b.parentElement.querySelector('input'); if (inp) { inp.focus(); inp.select(); } toast('Посилання виділено — скопіюйте вручну'); };
-  try {
-    navigator.clipboard.writeText(text).then(() => { const o = b.textContent; b.textContent = 'Скопійовано'; setTimeout(() => { b.textContent = o; }, 1500); }, fallback);
-  } catch (err) { fallback(); }
-});
+/* ---------- home ---------- */
 function renderMine() {
   const a = loadMine();
   $('mine').classList.toggle('hide', !a.length);
   $('mineList').innerHTML = a.map(g => {
     const d = new Date(g.created || 0);
     const when = isNaN(d) ? '' : d.toLocaleString('uk-UA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    return `<li><span>Гра від ${esc(when)}</span>${ORDER.map(k => `<a href="#${esc(g.gid)}.${k}.${esc(g.ds && g.ds[k])}">${LABEL[k]}</a>`).join('')}<a href="#${esc(g.gid)}">Глядач</a></li>`;
+    return `<li><span class="t"><b>${g.role === 'owner' ? 'Ваша гра' : 'Гра друзів'}${g.who ? ' · ' + esc(g.who) : ''}</b><span class="note">${esc(g.stage || '')}${when ? ' · створено ' + esc(when) : ''}</span></span><a class="btn" href="#${esc(g.gid)}">Відкрити</a><button class="x" type="button" data-drop="${esc(g.gid)}" aria-label="Прибрати зі списку" title="Прибрати зі списку">×</button></li>`;
   }).join('');
 }
+$('mineList').addEventListener('click', e => { const b = e.target.closest('[data-drop]'); if (b) { dropMine(b.dataset.drop); renderMine(); } });
+$('createName').value = lsGet('ch2x2.name') || '';
+$('createForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const nm = cleanName($('createName').value);
+  if (!nm) { $('homeNote').textContent = 'Спершу вкажіть своє ім’я.'; $('createName').focus(); return; }
+  if (!window.crypto || !crypto.subtle) { $('homeNote').textContent = 'Цей браузер не підтримує потрібне шифрування. Відкрийте сайт через https.'; return; }
+  const btn = $('createBtn'); btn.disabled = true; btn.textContent = 'Створюю…';
+  try {
+    const me = await newIdentity();
+    const g = await gidOf(me.pub);
+    const m = { g, n: 0, by: me.pub, a: JSON.stringify({ t: 'new', nm }), s: canon(initState(me.pub, nm)) };
+    m.sig = await sign(me.key, dataOf(m));
+    const raw = JSON.stringify(m);
+    await publish(g, raw);
+    lsSet(idKey(g), JSON.stringify({ d: me.d, pub: me.pub }));
+    lsSet(lastKey(g), raw); lsSet('ch2x2.name', nm);
+    touchMine(g, { role: 'owner', who: nm, stage: 'Очікуємо гравців' });
+    location.hash = g;
+  } catch (err) { $('homeNote').textContent = netErr(err); }
+  btn.disabled = false; btn.textContent = 'Створити гру';
+});
 
 /* ---------- network ---------- */
 async function publish(g, text) {
-  const r = await fetch(NTFY + '/' + topic(g), { method: 'POST', body: text });
+  const r = await fetch(NTFY + '/' + TOPIC(g), { method: 'POST', body: text });
   if (!r.ok) {
     let msg = '';
     try { msg = (await r.json()).error || ''; } catch (e) {}
@@ -640,37 +782,10 @@ async function publish(g, text) {
   }
 }
 
-$('newGame').addEventListener('click', async () => {
-  const btn = $('newGame');
-  if (!window.crypto || !crypto.subtle) { $('lobbyNote').textContent = 'Цей браузер не підтримує потрібне шифрування. Відкрийте сторінку через https.'; return; }
-  btn.disabled = true; btn.textContent = 'Створюю…';
-  try {
-    const gid = rid(12), pub = {}, keys = {}, ds = {};
-    for (const k of ORDER) {
-      const kp = await crypto.subtle.generateKey(EC, true, ['sign', 'verify']);
-      pub[k] = b64u(await crypto.subtle.exportKey('raw', kp.publicKey));
-      ds[k] = (await crypto.subtle.exportKey('jwk', kp.privateKey)).d;
-      keys[k] = kp.privateKey;
-    }
-    const m = { g: gid, n: 0, by: 'w1', a: '{"t":"new"}', s: canon(initState(pub)) };
-    m.sig = await sign(keys.w1, dataOf(m));
-    const raw = JSON.stringify(m);
-    await publish(gid, raw);
-    lsSet('ch2x2.last.' + gid, raw);
-    const mine = loadMine(); mine.unshift({ gid, ds, created: Date.now() }); saveMine(mine);
-    const box = $('links');
-    box.innerHTML = `<h3>Гру створено</h3><p class="note">Надішліть кожному гравцеві його посилання. Посилання — це і є доступ до місця, тож не плутайте їх і не публікуйте відкрито.</p>${linksHTML(gid, ds)}<a class="btn pri" href="#${gid}.w1.${ds.w1}">Грати за Білі 1</a>`;
-    box.classList.remove('hide');
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    renderMine();
-  } catch (e) { toast(netErr(e)); }
-  btn.disabled = false; btn.textContent = 'Створити ще одну гру';
-});
-
-/* ---------- game session ---------- */
-let gid = null, mySeat = null, myD = null, myKey = null, linkSeat = null;
-let cur = null, pend = null, R = null, es = null, seen = new Set(), queue = Promise.resolve(), routeN = 0;
-let flipped = false, flipTouched = false, sel = -1, drag = null, loadT = 0, reconT = 0, rafQ = 0, liveOk = false;
+/* ---------- session ---------- */
+let gid = null, me = null, recD = null, cur = null, pend = null, R = null, es = null, seen = new Set(), queue = Promise.resolve(), routeN = 0;
+let recTried = new Set(), recT = 0;
+let flipped = false, flipTouched = false, sel = -1, drag = null, loadT = 0, reconT = 0, rafQ = 0, liveOk = false, lastPh = null, lastGn = 0;
 const boardEl = $('board');
 const sqEls = boardSquares(boardEl, 'button');
 const view = () => pend ? pend.s : cur && cur.s;
@@ -681,50 +796,41 @@ function stop() {
   if (pend) clearTimeout(pend.t);
   pend = null;
 }
-
 function route() {
-  const m = location.hash.match(/^#([a-z0-9]{12})(?:\.(w1|w2|b1|b2)\.([A-Za-z0-9_-]{30,60}))?$/);
+  const m = location.hash.match(/^#([a-z2-7]{12})(?:\.([A-Za-z0-9_-]{40,50}))?$/);
   stop(); routeN++;
   closeDlg(null);
   if (!m) {
-    gid = null; cur = null;
-    $('lobby').classList.remove('hide'); $('game').classList.add('hide'); $('toLobby').classList.add('hide');
-    renderMine();
+    gid = null; cur = null; me = null;
+    showView('home'); renderMine(); document.title = 'Шахи 2×2';
     return;
   }
-  gid = m[1]; linkSeat = m[2] || null; myD = m[3] || null; mySeat = null; myKey = null;
-  cur = null; R = null; sel = -1; flipTouched = false; seen = new Set(); queue = Promise.resolve();
-  flipped = !!linkSeat && linkSeat[0] === 'b';
-  $('lobby').classList.add('hide'); $('game').classList.remove('hide'); $('toLobby').classList.remove('hide');
-  $('gameMsg').classList.add('hide'); $('game').querySelector('.g').classList.remove('hide');
-  $('turn').className = 'turn'; $('turn').innerHTML = '<h2>Завантаження…</h2><p class="note">Підключаюся до гри</p>';
-  paint(sqEls, Eng.parse(Eng.START), { flip: flipped });
-  $('stripTop').innerHTML = $('stripBot').innerHTML = '';
-  $('moves').innerHTML = ''; $('seatCard').innerHTML = ''; $('ctrls').classList.add('hide');
+  gid = m[1]; recD = m[2] || null; recTried = new Set(); clearTimeout(recT);
+  if (recD) {
+    try { history.replaceState(null, '', PAGE + '#' + gid); } catch (e) {}
+    const n0 = routeN;
+    recT = setTimeout(() => { if (recD && n0 === routeN && cur) { recD = null; toast('Особисте посилання не підходить до цієї гри.'); } }, 15000);
+  }
+  me = loadId(gid); cur = null; R = null; sel = -1; flipTouched = false; lastPh = null; lastGn = 0;
+  seen = new Set(); queue = Promise.resolve();
+  showMsg('Завантаження…', 'Підключаюся до гри.', true);
+  setLive(false);
   subscribe(routeN);
   const n = routeN;
   loadT = setTimeout(() => restoreIfEmpty(n), 7000);
   window.scrollTo(0, 0);
+  if (me) importPriv(me.d, me.pub).then(k => { if (n === routeN && me) { me.key = k; scheduleRender(); } }, () => { if (n === routeN) me = null; });
 }
-
-function showMsg(title, text) {
-  $('game').querySelector('.g').classList.add('hide');
-  const m = $('gameMsg');
-  m.innerHTML = `<h2>${esc(title)}</h2><p class="note" style="margin-bottom:16px">${esc(text)}</p><a class="btn pri" href="#">До списку ігор</a>`;
-  m.classList.remove('hide');
-}
-
 function setLive(ok) {
   liveOk = ok;
   const el = $('conn');
   el.textContent = ok ? '● На зв’язку' : '○ Перепідключення…';
   el.classList.toggle('off', !ok);
 }
-
 function subscribe(n) {
   if (n !== routeN) return;
   if (es) es.close();
-  es = new EventSource(NTFY + '/' + topic(gid) + '/sse?since=all');
+  es = new EventSource(NTFY + '/' + TOPIC(gid) + '/sse?since=all');
   es.onopen = () => { if (n === routeN) setLive(true); };
   es.onerror = () => {
     if (n !== routeN) return;
@@ -739,103 +845,225 @@ function subscribe(n) {
     queue = queue.then(() => handle(d.message, d.time, n)).catch(() => {});
   };
 }
-
 async function restoreIfEmpty(n) {
   if (n !== routeN || cur) return;
-  const raw = lsGet('ch2x2.last.' + gid);
+  const raw = lsGet(lastKey(gid));
   if (raw) {
-    $('turn').innerHTML = '<h2>Відновлюю гру…</h2><p class="note">На сервері немає свіжих ходів, надсилаю збережений на цьому пристрої стан.</p>';
-    try { await publish(gid, raw); } catch (e) { showMsg('Не вдалося відновити', netErr(e)); return; }
-    loadT = setTimeout(() => { if (n === routeN && !cur) showMsg('Гру не знайдено', 'Сервер не повернув жодного ходу. Перевірте інтернет.'); }, 8000);
+    showMsg('Відновлюю гру…', 'Сервер уже забув цю гру, тому надсилаю стан, збережений на цьому пристрої.', true);
+    try { await publish(gid, raw); } catch (e) { showMsg('Не вдалося відновити', netErr(e)); }
   } else {
-    showMsg('Гру не знайдено', 'Посилання неповне, або партію покинули понад 12 годин тому і ніхто з гравців не відкривав її з того пристрою.');
+    showMsg('Чекаємо на гру…', 'Гру не видно на сервері. Можливо, посилання неповне, або в гру давно ніхто не заходив. Щойно власник чи хтось із гравців відкриє її, вона з’явиться тут сама.', true);
   }
 }
 
 async function handle(raw, time, n) {
   if (n !== routeN) return;
   let m; try { m = JSON.parse(raw); } catch (e) { return; }
-  if (!m || m.g !== gid || !Number.isInteger(m.n) || m.n < 0 || !LABEL[m.by] || typeof m.a !== 'string' || typeof m.s !== 'string' || typeof m.sig !== 'string') return;
+  if (!m || m.g !== gid || !Number.isInteger(m.n) || m.n < 0 || typeof m.by !== 'string' || typeof m.a !== 'string' || typeof m.s !== 'string' || typeof m.sig !== 'string') return;
   if (cur && m.n <= cur.n) {
     if (m.n === cur.n && m.sig === cur.sig) cur.time = Math.max(cur.time, time || 0);
-    else if (pend && m.n === pend.n && m.sig !== pend.sig) failPend('Хтось устиг раніше — спробуйте ще раз.');
+    else if (pend && m.n === pend.n && m.sig !== pend.sig) lostRace();
     return;
   }
   let s, a;
   try { s = JSON.parse(m.s); a = JSON.parse(m.a); } catch (e) { return; }
-  if (canon(s) !== m.s) return;
+  if (!s || canon(s) !== m.s) return;
   if (!cur) {
-    if (!(await verify(s.pub[m.by], m.sig, dataOf(m)))) return;
+    if ((await gidOf(s.own)) !== gid) return;
+    if (m.n === 0) { if (!a || a.t !== 'new' || m.by !== s.own || canon(initState(s.own, a.nm)) !== m.s) return; }
+    else if (m.by !== s.own && !s.pl.some(p => p.k === m.by)) return;
+    if (!(await verify(m.by, m.sig, dataOf(m)))) return;
   } else {
     if (m.n !== cur.n + 1) return;
-    if (!(await verify(cur.s.pub[m.by], m.sig, dataOf(m)))) return;
+    if (!(await verify(m.by, m.sig, dataOf(m)))) return;
     const next = reduce(cur.s, m.by, a);
     if (!next || canon(next) !== m.s) return;
   }
   if (n !== routeN) return;
-  const firstLoad = !cur;
+  const first = !cur;
   cur = { n: m.n, s, sig: m.sig, raw, time: time || Date.now() / 1000 };
-  lsSet('ch2x2.last.' + gid, raw);
-  if (pend && pend.n === m.n) { if (pend.sig === m.sig) { clearTimeout(pend.t); pend = null; } else failPend('Хтось устиг раніше — спробуйте ще раз.'); }
-  if (firstLoad) {
-    clearTimeout(loadT);
-    $('ctrls').classList.remove('hide');
-    if (linkSeat && myD) {
-      try { myKey = await importPriv(myD, s.pub[linkSeat]); mySeat = linkSeat; }
-      catch (e) { mySeat = null; myKey = null; toast('Ключ у посиланні не підходить до цієї гри — ви глядач.'); }
-      if (!flipTouched) flipped = !!mySeat && mySeat[0] === 'b';
-    }
+  if (pend && pend.n === m.n) { if (pend.sig === m.sig) { clearTimeout(pend.t); pend = null; } else lostRace(); }
+  if (s.ph === 'gone') { forget(gid); me = null; }
+  else {
+    lsSet(lastKey(gid), raw);
+    if (first) clearTimeout(loadT);
+    if (recD) await tryRecover(n);
+    const mine = me && (me.pub === s.own || s.pl.some(p => p.k === me.pub));
+    if (mine || loadMine().some(x => x.gid === gid)) touchMine(gid, { role: me && me.pub === s.own ? 'owner' : 'player', who: s.pl.map(p => p.nm).join(', '), stage: s.ph === 'lobby' ? `Очікуємо гравців (${s.pl.length}/4)` : 'Гра йде' });
   }
   scheduleRender();
 }
-
-function failPend(msg) {
-  if (!pend) return;
-  clearTimeout(pend.t); pend = null;
-  toast(msg); scheduleRender();
+async function tryRecover(n) {
+  const d = recD;
+  for (const pub of [cur.s.own, ...cur.s.pl.map(p => p.k)]) {
+    if (recTried.has(pub)) continue;
+    recTried.add(pub);
+    try {
+      const key = await importPriv(d, pub);
+      if (n !== routeN || recD !== d) return;
+      me = { d, pub, key }; recD = null; clearTimeout(recT);
+      lsSet(idKey(gid), JSON.stringify({ d, pub }));
+      toast('Вітаємо знову! Гру відкрито від вашого імені.');
+      return;
+    } catch (e) {}
+  }
 }
 
-async function act(a) {
-  if (!cur || !mySeat || !myKey || pend) return false;
-  const next = reduce(cur.s, mySeat, a);
-  if (!next) { toast('Ця дія зараз неможлива.'); return false; }
-  const m = { g: gid, n: cur.n + 1, by: mySeat, a: JSON.stringify(a), s: canon(next) };
-  m.sig = await sign(myKey, dataOf(m));
-  if (!cur || m.n !== cur.n + 1) return false;
-  pend = { n: m.n, sig: m.sig, s: JSON.parse(m.s), t: setTimeout(() => failPend('Сервер не підтвердив дію. Перевірте інтернет і спробуйте ще раз.'), 15000) };
+function lostRace() {
+  if (!pend) return;
+  const a = pend.a, tries = pend.tries;
+  clearTimeout(pend.t); pend = null;
+  if ((a.t === 'join' || a.t === 'name') && tries < 3) { setTimeout(() => act(a, tries + 1), 150 + Math.random() * 300); return; }
+  toast(a.t === 'join' ? 'Не вдалося приєднатися — спробуйте ще раз.' : 'Хтось устиг раніше — спробуйте ще раз.');
+  scheduleRender();
+}
+function failPend(msg) { if (!pend) return; clearTimeout(pend.t); pend = null; toast(msg); scheduleRender(); }
+
+async function act(a, tries = 0) {
+  if (!cur || pend || cur.s.ph === 'gone') return false;
+  if (a.t === 'join' && !me) {
+    const id = await newIdentity();
+    me = id;
+    lsSet(idKey(gid), JSON.stringify({ d: id.d, pub: id.pub }));
+  }
+  if (!me || !me.key) { toast('Ключ ще завантажується, спробуйте за мить.'); return false; }
+  if (a.t === 'join' || a.t === 'again') a = Object.assign({}, a, { r: nonce() });
+  const next = reduce(cur.s, me.pub, a);
+  if (!next) {
+    if (a.t === 'join' && cur.s.pl.length >= 4) toast('Усі місця вже зайняті.');
+    else if (tries === 0) toast('Ця дія зараз неможлива.');
+    scheduleRender();
+    return false;
+  }
+  const m = { g: gid, n: cur.n + 1, by: me.pub, a: JSON.stringify(a), s: canon(next) };
+  m.sig = await sign(me.key, dataOf(m));
+  if (!cur || pend || m.n !== cur.n + 1) return false;
+  const raw = JSON.stringify(m);
+  if (TE.encode(raw).length > 4000) { toast('Партія задовга для сервера ретрансляції.'); return false; }
+  pend = { n: m.n, sig: m.sig, s: JSON.parse(m.s), a, tries, t: setTimeout(() => failPend('Сервер не підтвердив дію. Перевірте інтернет і спробуйте ще раз.'), 15000) };
   sel = -1; scheduleRender();
-  try { await publish(gid, JSON.stringify(m)); return true; }
+  try { await publish(gid, raw); return true; }
   catch (e) { if (pend && pend.sig === m.sig) failPend(netErr(e)); return false; }
 }
 
-/* keep the latest state on the relay: it keeps messages for 12 hours */
+/* keep the latest state on the relay, which forgets messages after 12 hours */
 setInterval(() => {
-  if (!cur || !mySeat || pend || !liveOk) return;
+  if (!cur || pend || !liveOk || !me || cur.s.ph === 'gone') return;
+  if (me.pub !== cur.s.own && !cur.s.pl.some(p => p.k === me.pub)) return;
   if (Date.now() / 1000 - cur.time > 5 * 3600) publish(gid, cur.raw).then(() => { if (cur) cur.time = Date.now() / 1000; }, () => {});
 }, 10 * 60 * 1000);
 
 /* ---------- derived ---------- */
+const amOwner = () => !!(me && view() && me.pub === view().own);
+const myIndex = () => me && view() ? view().pl.findIndex(p => p.k === me.pub) : -1;
+const mySeat = () => { const v = view(), i = myIndex(); return v && v.ph === 'play' && i >= 0 ? ORDER.find(k => v.seats[k] === i) || null : null; };
+const seatName = k => { const v = view(); return v && v.seats ? (v.pl[v.seats[k]] || {}).nm || '' : ''; };
 const endOf = () => (R && R.end) || (view() && view().end) || null;
 const toMove = () => !R || endOf() ? null : seatAt(R.ok);
-const canMove = () => !!(cur && R && mySeat && myKey && !pend && toMove() === mySeat);
-const nameOf = k => { const v = view(); return (v && v.nm && v.nm[k] || '').trim(); };
+const canMove = () => !!(cur && R && me && me.key && !pend && view().ph === 'play' && toMove() && toMove() === mySeat());
 function targetsFor(from) { const m = new Map(); if (from >= 0 && canMove()) for (const x of R.ms) if (x.from === from) m.set(x.to, x); return m; }
 function endText(e) {
-  const who = e.result === '1-0' ? 'Перемогли білі' : e.result === '0-1' ? 'Перемогли чорні' : 'Нічия';
+  const who = e.result === '1-0' ? 'Перемогли білі' : e.result === '0-1' ? 'Перемогли чорні' : e.result === '½-½' ? 'Нічия' : 'Без результату';
   let head = REASON[e.reason] || 'Партію завершено';
   if (e.reason === 'resign') head = (e.team === 'w' ? 'Білі' : 'Чорні') + ' здалися';
-  return { head, who, res: e.result.replace('-', '–') };
+  return { head, who, res: e.result === '*' ? '' : ' · ' + e.result.replace('-', '–') };
 }
 
 /* ---------- render ---------- */
 function scheduleRender() { if (rafQ) return; rafQ = requestAnimationFrame(() => { rafQ = 0; render(); }); }
 function render() {
   const v = view();
-  if (!v) return;
-  R = Eng.replay(decMoves(v.mv) || []);
-  if (sel >= 0 && !(canMove() && R.s.b[sel] && Eng.col(R.s.b[sel]) === R.s.t)) sel = -1;
-  renderBoard(); renderPlayers(); renderTurn(); renderCtrls(); renderMoves(); renderSeat(); renderLinks(); renderScore();
+  if (!gid || !v) return;
+  if (v.ph === 'gone') { showMsg('Гру видалено', 'Власник видалив цю гру. Можете створити нову на головній.'); document.title = 'Шахи 2×2'; return; }
+  if (v.ph === 'lobby') { showView('lobbyV'); renderLobby(v); }
+  else {
+    showView('playV');
+    const seat = mySeat();
+    if (lastPh === 'lobby' || (lastGn && v.gn !== lastGn)) {
+      if (seat) toast(`Гру розпочато! Ви — ${LABEL[seat]}${partnerOf(seat) ? ', партнер: ' + partnerOf(seat) : ''}.`);
+      else toast('Гру розпочато!');
+    }
+    if (!flipTouched) flipped = !!seat && seat[0] === 'b';
+    R = fullReplay(v.mv) || Eng.replay([]);
+    if (sel >= 0 && !(canMove() && R.s.b[sel] && Eng.col(R.s.b[sel]) === R.s.t)) sel = -1;
+    renderBoard(); renderPlayers(); renderTurn(); renderCtrls(); renderMoves(); renderSeat(); renderLinks(); renderScore();
+  }
+  lastPh = v.ph; lastGn = v.gn;
+  updateTitle(v);
 }
+function updateTitle(v) {
+  let t = 'Шахи 2×2';
+  if (v.ph === 'lobby') t = `(${v.pl.length}/4) Очікуємо гравців — ` + t;
+  else if (!endOf() && toMove() && toMove() === mySeat()) t = '● Ваш хід — ' + t;
+  document.title = t;
+}
+const partnerOf = seat => seatName(seat[0] + (seat[1] === '1' ? '2' : '1'));
+
+function renderLobby(v) {
+  const cnt = v.pl.length, inIdx = myIndex(), own = amOwner(), busy = !!pend;
+  $('lbCount').textContent = `${cnt} / 4`;
+  $('lbSub').textContent = cnt === 4 ? 'усі готові' : 'готові до гри';
+  $('lbTitle').textContent = cnt === 4 ? 'Починаємо…' : 'Очікуємо гравців';
+  [...$('lbBar').children].forEach((b, i) => b.classList.toggle('on', i < cnt));
+  let h = '';
+  for (let i = 0; i < 4; i++) {
+    const p = v.pl[i];
+    if (!p) { h += `<li class="empty"><span class="av">${i + 1}</span><b>Вільне місце</b></li>`; continue; }
+    const isMe = me && p.k === me.pub;
+    h += `<li><span class="av">${esc(initial(p.nm))}</span><b>${esc(p.nm)}</b>${p.k === v.own ? '<span class="tag">власник</span>' : ''}${isMe ? '<span class="tag me">ви</span>' : ''}${own && !isMe ? `<button class="x" type="button" data-kick="${i}" aria-label="Прибрати ${esc(p.nm)}" title="Прибрати з гри"${busy ? ' disabled' : ''}>×</button>` : ''}</li>`;
+  }
+  $('lbSlots').innerHTML = h;
+  const j = $('lbJoin');
+  const active = document.activeElement;
+  if (!(active && active.closest && active.closest('#lbJoin') && active.tagName === 'INPUT')) {
+    if (inIdx >= 0) {
+      const left = 4 - cnt;
+      j.innerHTML = `<div class="ok"><b>Ви в грі ✓</b><span class="note">${left ? `Чекаємо ще ${MORE[left]}. Сторінку можна закрити — гра збережеться, а це посилання поверне вас сюди.` : 'Усі готові, розподіляємо команди…'}</span></div>
+        <form id="nameForm"><input class="field" id="nameIn" maxlength="24" value="${esc(v.pl[inIdx].nm)}" aria-label="Ваше ім’я"><button class="btn" type="submit"${busy ? ' disabled' : ''}>Змінити ім’я</button><button class="btn danger" type="button" id="leaveBtn"${busy ? ' disabled' : ''}>Вийти з гри</button></form>`;
+    } else if (cnt < 4) {
+      j.innerHTML = `<form id="joinForm" novalidate class="row"><input class="field" id="joinName" maxlength="24" placeholder="Ваше ім’я" autocomplete="nickname" value="${esc(lsGet('ch2x2.name') || '')}" aria-label="Ваше ім’я"><button class="btn pri big" type="submit"${busy ? ' disabled' : ''}>${busy ? 'Надсилаю…' : 'Прийняти гру'}</button></form><p class="note" id="joinNote">Вкажіть ім’я, щоб приєднатися. Команди розподіляться випадково, коли зберуться четверо.</p>`;
+    } else j.innerHTML = '<p class="note">Усі місця зайняті. Ви зможете дивитися партію.</p>';
+  }
+  $('invLink').value = inviteLink(gid);
+  $('shareBtn').classList.toggle('hide', !navigator.share);
+  $('lbPersonal').classList.toggle('hide', !(me && (inIdx >= 0 || own)));
+  if (me) $('lbPersLink').value = inviteLink(gid) + '.' + me.d;
+  $('lbOwn').classList.toggle('hide', !own);
+  $('lbDel').disabled = busy;
+}
+$('lbJoin').addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'joinForm') {
+    const nm = cleanName($('joinName').value);
+    if (!nm) { $('joinNote').textContent = 'Ім’я обов’язкове — інакше партнери не знатимуть, хто ви.'; $('joinName').focus(); return; }
+    lsSet('ch2x2.name', nm); $('joinName').blur();
+    act({ t: 'join', nm });
+  } else if (e.target.id === 'nameForm') {
+    const nm = cleanName($('nameIn').value);
+    $('nameIn').blur();
+    if (!nm) { toast('Ім’я не може бути порожнім.'); scheduleRender(); return; }
+    lsSet('ch2x2.name', nm);
+    if (nm !== view().pl[myIndex()].nm) act({ t: 'name', nm });
+  }
+});
+$('lbJoin').addEventListener('click', async e => {
+  if (e.target.id !== 'leaveBtn') return;
+  if (await ask('Вийти з гри?', 'Ваше місце звільниться. Повернутися можна, знову прийнявши гру, якщо місце буде вільне.', 'Вийти')) act({ t: 'leave' });
+});
+$('lbSlots').addEventListener('click', async e => {
+  const b = e.target.closest('[data-kick]');
+  if (!b) return;
+  const p = view().pl[+b.dataset.kick];
+  if (p && await ask('Прибрати гравця?', `«${p.nm}» більше не буде в цій грі. Місце звільниться.`, 'Прибрати')) act({ t: 'kick', k: p.k });
+});
+$('shareBtn').addEventListener('click', () => { navigator.share({ title: 'Шахи 2×2', text: 'Приєднуйся до партії в шахи 2 на 2!', url: inviteLink(gid) }).catch(() => {}); });
+async function delGame() {
+  if (!amOwner()) return;
+  if (await ask('Видалити гру?', 'Гра зникне для всіх учасників і глядачів. Цю дію не можна скасувати.', 'Видалити')) act({ t: 'del' });
+}
+$('lbDel').addEventListener('click', delGame);
+$('pDel').addEventListener('click', delGame);
+
 function renderBoard() {
   if (!R) return;
   const chk = R.chk ? R.s.b.indexOf(R.s.t === 'w' ? 'K' : 'k') : -1;
@@ -843,17 +1071,15 @@ function renderBoard() {
   boardEl.classList.toggle('live', canMove());
 }
 function stripHTML(team) {
-  const cur2 = toMove();
+  const c = toMove(), ms = mySeat();
   const pls = ['1', '2'].map(n => {
-    const k = team + n, nm = nameOf(k);
-    return `<div class="pl${cur2 === k ? ' now' : ''}"><span class="dot ${team}"></span><span class="tx"><b>${esc(nm || LABEL[k])}${mySeat === k ? '<span class="you">ви</span>' : ''}</b><small>${nm ? LABEL[k] : 'без імені'}${cur2 === k ? ' · ходить' : ''}</small></span></div>`;
+    const k = team + n;
+    return `<div class="pl${c === k ? ' now' : ''}"><span class="dot ${team}"></span><span class="tx"><b>${esc(seatName(k))}${ms === k ? '<span class="you">ви</span>' : ''}</b><small>${LABEL[k]}${c === k ? ' · ходить' : ''}</small></span></div>`;
   }).join('');
   let caps = '', adv = 0;
-  if (R) {
-    const order = 'qrbnp';
-    caps = R.caps[team].slice().sort((a, b) => order.indexOf(a.toLowerCase()) - order.indexOf(b.toLowerCase())).map(p => `<span class="sym">${GL[p.toLowerCase()]}︎</span>`).join('');
-    for (const p of R.s.b) if (p) adv += (Eng.col(p) === team ? 1 : -1) * VAL[p.toLowerCase()];
-  }
+  const order = 'qrbnp';
+  caps = R.caps[team].slice().sort((a, b) => order.indexOf(a.toLowerCase()) - order.indexOf(b.toLowerCase())).map(p => `<span class="sym">${GL[p.toLowerCase()]}︎</span>`).join('');
+  for (const p of R.s.b) if (p) adv += (Eng.col(p) === team ? 1 : -1) * VAL[p.toLowerCase()];
   return pls + `<div class="caps" aria-label="Взяті фігури">${caps}${adv > 0 ? `<em>+${adv}</em>` : ''}</div>`;
 }
 function renderPlayers() {
@@ -861,41 +1087,44 @@ function renderPlayers() {
   $('stripTop').innerHTML = stripHTML(top);
   $('stripBot').innerHTML = stripHTML(top === 'w' ? 'b' : 'w');
 }
-const who = k => LABEL[k] + (nameOf(k) ? ' · ' + nameOf(k) : '');
+const who = k => LABEL[k] + (seatName(k) ? ' · ' + seatName(k) : '');
 function renderTurn() {
-  const el = $('turn'), e = endOf(), c = toMove();
-  const cyc = `<ol class="cycle">${ORDER.map(k => `<li class="${c === k ? 'cur' : ''}"><span class="dot ${k[0]}"></span>${LABEL[k]}${mySeat === k ? ' (ви)' : ''}</li>`).join('')}</ol>`;
+  const el = $('turn'), e = endOf(), c = toMove(), ms = mySeat(), v = view();
+  const gn = v.gn > 1 ? `<p class="note" style="margin-bottom:4px">Партія №${v.gn}</p>` : '';
+  const cyc = `<ol class="cycle">${ORDER.map(k => `<li class="${c === k ? 'cur' : ''}"><span class="dot ${k[0]}"></span>${esc(seatName(k) || LABEL[k])}${ms === k ? ' (ви)' : ''}</li>`).join('')}</ol>`;
   if (e) {
     const t = endText(e);
     el.className = 'turn over';
-    el.innerHTML = `<h2>${esc(t.head)}</h2><p class="note">${esc(t.who)} · ${esc(t.res)}</p>`;
+    el.innerHTML = `${gn}<h2>${esc(t.head)}</h2><p class="note">${esc(t.who + t.res)}</p>`;
     return;
   }
   const next = seatAt(R.ok + 1), chk = R.chk ? ' Шах!' : '';
-  if (pend) { el.className = 'turn'; el.innerHTML = `<h2>Надсилаю…</h2><p class="note">Чекаю підтвердження від сервера.</p>${cyc}`; return; }
-  if (mySeat && c === mySeat) {
+  if (pend) { el.className = 'turn'; el.innerHTML = `${gn}<h2>Надсилаю…</h2><p class="note">Чекаю підтвердження від сервера.</p>${cyc}`; return; }
+  if (ms && c === ms) {
     el.className = 'turn mine';
-    el.innerHTML = `<h2>Ваш хід${chk}</h2><p class="note">Ви граєте ${mySeat[0] === 'w' ? 'білими' : 'чорними'}. Далі: ${esc(who(next))}</p>${cyc}`;
+    el.innerHTML = `${gn}<h2>Ваш хід${chk}</h2><p class="note">Ви — ${LABEL[ms]}. Далі: ${esc(who(next))}</p>${cyc}`;
   } else {
     el.className = 'turn';
     let wait;
-    if (mySeat) { const k = (ORDER.indexOf(mySeat) - R.ok % 4 + 4) % 4; wait = k === 1 ? 'Ви ходите наступним.' : `Ваш хід через ${k} ходи.`; }
+    if (ms) { const k = (ORDER.indexOf(ms) - R.ok % 4 + 4) % 4; wait = k === 1 ? 'Ви ходите наступним.' : `Ваш хід через ${k} ходи.`; }
     else wait = 'Ви дивитеся як глядач.';
-    el.innerHTML = `<h2>Ходять ${c[0] === 'w' ? 'білі' : 'чорні'}${chk}</h2><p class="note">Черга: ${esc(who(c))}. ${wait}</p>${cyc}`;
+    el.innerHTML = `${gn}<h2>Ходять ${c[0] === 'w' ? 'білі' : 'чорні'}${chk}</h2><p class="note">Черга: ${esc(who(c))}. ${wait}</p>${cyc}`;
   }
 }
 function renderCtrls() {
-  const e = endOf(), seated = !!mySeat, off = view().dr;
-  $('drawBtn').classList.toggle('hide', !seated || !!e || !!off);
-  $('resignBtn').classList.toggle('hide', !seated || !!e);
-  $('claimBtn').classList.toggle('hide', !(seated && !e && R.claim && toMove() === mySeat));
+  const e = endOf(), ms = mySeat(), off = view().dr, own = amOwner(), busy = !!pend;
+  $('drawBtn').classList.toggle('hide', !ms || !!e || !!off);
+  $('resignBtn').classList.toggle('hide', !ms || !!e);
+  $('claimBtn').classList.toggle('hide', !(ms && !e && R.claim && toMove() === ms));
   $('claimBtn').textContent = R.claim === 'threefold' ? 'Нічия: триразове повторення' : 'Нічия: правило 50 ходів';
-  $('rematchBtn').classList.toggle('hide', !seated || !e);
-  for (const id of ['drawBtn', 'resignBtn', 'claimBtn', 'rematchBtn']) $(id).disabled = !!pend;
+  $('rematchBtn').classList.toggle('hide', !(e && (ms || own)));
+  $('pOwn').classList.toggle('hide', !own);
+  $('stopBtn').classList.toggle('hide', !own || !!e);
+  for (const id of ['drawBtn', 'resignBtn', 'claimBtn', 'rematchBtn', 'stopBtn', 'pDel']) $(id).disabled = busy;
   const ob = $('offer');
   if (!e && off) {
-    if (seated && mySeat[0] !== off) ob.innerHTML = `<b>${TEAM[off]} пропонують нічию</b><div class="row"><button class="btn pri" type="button" id="accBtn">Прийняти</button><button class="btn" type="button" id="decBtn">Відхилити</button></div><p class="note">Ваш наступний хід теж означає відмову.</p>`;
-    else ob.innerHTML = `<b>${TEAM[off]} запропонували нічию</b><p class="note">${seated ? 'Чекаємо на відповідь суперників.' : 'Суперники ще не відповіли.'}</p>`;
+    if (ms && ms[0] !== off) ob.innerHTML = `<b>${TEAM[off]} пропонують нічию</b><div class="row"><button class="btn pri" type="button" id="accBtn">Прийняти</button><button class="btn" type="button" id="decBtn">Відхилити</button></div><p class="note">Ваш наступний хід теж означає відмову.</p>`;
+    else ob.innerHTML = `<b>${TEAM[off]} запропонували нічию</b><p class="note">${ms ? 'Чекаємо на відповідь суперників.' : 'Суперники ще не відповіли.'}</p>`;
     ob.classList.remove('hide');
   } else ob.classList.add('hide');
 }
@@ -904,7 +1133,7 @@ function renderMoves() {
   const s = R.sans;
   let h = '';
   for (let i = 0; i < s.length; i += 2) {
-    const cell = j => j < s.length ? `<span class="s${j === s.length - 1 ? ' lastm' : ''}" title="${LABEL[seatAt(j)]}">${fig(s[j])}<sup>${seatAt(j)[1]}</sup></span>` : '<span></span>';
+    const cell = j => j < s.length ? `<span class="s${j === s.length - 1 ? ' lastm' : ''}" title="${esc(who(seatAt(j)))}">${fig(s[j])}<sup>${seatAt(j)[1]}</sup></span>` : '<span></span>';
     h += `<li><span class="n">${i / 2 + 1}.</span>${cell(i)}${cell(i + 1)}</li>`;
   }
   $('moves').innerHTML = h;
@@ -912,20 +1141,27 @@ function renderMoves() {
   $('moves').scrollTop = $('moves').scrollHeight;
 }
 function renderSeat() {
-  const c = $('seatCard');
-  if (!mySeat) { c.innerHTML = `<h3>Глядач</h3><p class="note">${linkSeat ? 'Ключ у посиланні не підходить до цієї гри.' : 'Ви бачите партію наживо, але не можете ходити.'}</p>`; return; }
+  const c = $('seatCard'), ms = mySeat();
+  if (!ms) {
+    c.innerHTML = `<h3>${amOwner() ? 'Ви — власник гри' : 'Глядач'}</h3><p class="note">${amOwner() ? 'Ви не граєте в цій партії, але можете її зупинити чи видалити гру.' : 'Партію грають четверо гравців. Якщо ви один із них, відкрийте своє особисте посилання з пристрою, де приймали гру.'}</p>`;
+    return;
+  }
   const inp = c.querySelector('input');
   if (inp && document.activeElement === inp) return;
-  const saved = nameOf(mySeat) || lsGet('ch2x2.name') || '';
-  c.innerHTML = `<h3>Ви — ${LABEL[mySeat]}</h3><form id="nameForm"><input id="nameIn" maxlength="24" placeholder="Ваше ім’я" value="${esc(saved)}" aria-label="Ваше ім’я"><button class="btn" type="submit">Зберегти</button></form><p class="note" style="margin-top:8px">${nameOf(mySeat) ? 'Ім’я бачать усі гравці.' : 'Вкажіть ім’я, щоб партнери вас бачили.'}</p>`;
+  const p = partnerOf(ms);
+  c.innerHTML = `<h3>Ви — ${LABEL[ms]}</h3><p class="note" style="margin-bottom:10px">Граєте ${ms[0] === 'w' ? 'білими' : 'чорними'}${p ? ' разом із ' + esc(p) : ''}.</p><form id="pNameForm"><input class="field" id="pNameIn" maxlength="24" value="${esc(seatName(ms))}" aria-label="Ваше ім’я"><button class="btn" type="submit"${pend ? ' disabled' : ''}>Змінити ім’я</button></form>`;
 }
 function renderLinks() {
-  const mine = loadMine().find(g => g.gid === gid);
-  $('linksIn').innerHTML = (mine ? '' : '<p class="note" style="margin:10px 0">Посилання гравців є лише на пристрої того, хто створив гру. Для глядачів:</p>') + linksHTML(gid, mine ? mine.ds : null);
+  $('pInv').value = inviteLink(gid);
+  const show = !!(me && (myIndex() >= 0 || amOwner()));
+  $('pPersBox').classList.toggle('hide', !show);
+  if (show) $('pPers').value = inviteLink(gid) + '.' + me.d;
 }
 function renderScore() {
-  const sc = view().sc;
-  $('score').textContent = sc.w + sc.b + sc.d ? `Рахунок попередніх партій: білі ${sc.w} — чорні ${sc.b}${sc.d ? ', нічиїх ' + sc.d : ''}.` : '';
+  const v = view(), tot = v.pts.reduce((x, y) => x + y, 0);
+  if (!tot) { $('score').textContent = ''; return; }
+  const fmt = h => (h >> 1) + (h & 1 ? '½' : '');
+  $('score').textContent = 'Очки за попередні партії: ' + v.pl.map((p, i) => `${p.nm} ${fmt(v.pts[i]).replace(/^0½$/, '½')}`).join(' · ') + '.';
 }
 
 /* ---------- input ---------- */
@@ -990,36 +1226,36 @@ boardEl.addEventListener('click', e => {
   const f = sqEls.find(s => +s.dataset.i === i); if (f) f.focus();
 });
 
-$('flipBtn').addEventListener('click', () => { flipped = !flipped; flipTouched = true; if (view()) { renderBoard(); renderPlayers(); } else paint(sqEls, Eng.parse(Eng.START), { flip: flipped }); });
+$('flipBtn').addEventListener('click', () => { flipped = !flipped; flipTouched = true; if (R) { renderBoard(); renderPlayers(); } });
 $('drawBtn').addEventListener('click', async () => {
-  if (!mySeat || endOf()) return;
   if (await ask('Запропонувати нічию?', 'Пропозицію побачать обидва суперники. Будь-хто з них може прийняти.', 'Запропонувати')) act({ t: 'draw' });
 });
 $('resignBtn').addEventListener('click', async () => {
-  if (!mySeat || endOf()) return;
-  if (await ask('Здатися?', `Партію буде програно за всю команду «${TEAM[mySeat[0]]}».`, 'Здатися')) act({ t: 'res' });
+  const ms = mySeat(); if (!ms) return;
+  if (await ask('Здатися?', `Партію буде програно за всю команду «${TEAM[ms[0]]}».`, 'Здатися')) act({ t: 'res' });
 });
 $('claimBtn').addEventListener('click', async () => {
-  if (!(mySeat && R && R.claim)) return;
+  if (!R || !R.claim) return;
   const what = R.claim === 'threefold' ? 'Ця позиція повторилася втретє.' : 'За останні 50 ходів не було взяття чи ходу пішака.';
   if (await ask('Вимагати нічию?', what + ' Партія завершиться внічию.', 'Вимагати')) act({ t: 'claim' });
 });
 $('rematchBtn').addEventListener('click', async () => {
-  if (!mySeat || !endOf()) return;
-  if (await ask('Нова партія?', 'Почнеться нова партія з тими самими посиланнями й місцями. Результат цієї піде в рахунок.', 'Почати')) act({ t: 'again' });
+  if (await ask('Нова партія?', 'Ті самі четверо гравців, команди знову розподіляться випадково. Очки за цю партію запишуться.', 'Почати')) act({ t: 'again' });
+});
+$('stopBtn').addEventListener('click', async () => {
+  if (await ask('Завершити партію?', 'Партія закінчиться без результату. Потім можна почати нову або видалити гру.', 'Завершити')) act({ t: 'stop' });
 });
 $('offer').addEventListener('click', e => {
   if (e.target.id === 'accBtn') act({ t: 'acc' });
   if (e.target.id === 'decBtn') act({ t: 'dec' });
 });
-$('seatCard').addEventListener('submit', async e => {
+$('seatCard').addEventListener('submit', e => {
   e.preventDefault();
-  if (!mySeat) return;
-  const v = $('nameIn').value.replace(/\s+/g, ' ').trim().slice(0, 24);
-  lsSet('ch2x2.name', v);
-  $('nameIn').blur();
-  if (v === nameOf(mySeat)) return;
-  if (await act({ t: 'name', v })) toast('Ім’я збережено');
+  const nm = cleanName($('pNameIn').value);
+  $('pNameIn').blur();
+  if (!nm) { toast('Ім’я не може бути порожнім.'); scheduleRender(); return; }
+  lsSet('ch2x2.name', nm);
+  if (nm !== seatName(mySeat())) act({ t: 'name', nm });
 });
 
 window.addEventListener('hashchange', route);
